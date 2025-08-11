@@ -1,0 +1,447 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+    <meta charset="UTF-8" />
+    <title>Lottie Grow & Add Leaf + Flower (Template Based)</title>
+    <style>
+        #lottie-wrapper {
+            position: relative;
+            width: 800px;
+            height: 800px;
+            overflow: hidden;
+            border: 1px solid #ccc;
+        }
+
+        .lottie-container {
+            display: flex;
+            justify-content: space-between;
+        }
+
+        .lottie-panel {
+            display: flex;
+            flex-direction: column;
+            width: 15%;
+        }
+
+        .lottie-layer {
+            position: absolute;
+            top: 0;
+            left: 0;
+            width: 100%;
+            height: 100%;
+            pointer-events: none;
+        }
+
+        button {
+            margin: 5px;
+            padding: 10px 20px;
+            background-color: #3b8c3b;
+            color: white;
+            border: none;
+            border-radius: 5px;
+            cursor: pointer;
+        }
+
+        /* Classes for leaf and flower for styling if needed */
+        .leaf, .flower {
+            /* smooth transform changes */
+            transition: transform 1.5s ease, filter 1.5s ease, opacity 1.5s ease;
+            opacity: 1;
+        }
+
+        /* Dead leaf styling */
+        .dead-leaf {
+            filter: grayscale(80%) sepia(60%) brightness(0.6);
+            opacity: 0.8;
+        }
+
+        /* Dead flower styling */
+        .dead-flower {
+            filter: grayscale(80%) sepia(60%) brightness(0.6);
+            opacity: 0.8;
+        }
+
+        .falling-leaf {
+            animation: fallLeaf 3s ease-in-out forwards;
+        }
+
+        @keyframes fallLeaf {
+            0% {
+                transform: translateY(0) rotate(0deg);
+                opacity: 1;
+            }
+            50% {
+                opacity: 0.8;
+            }
+            100% {
+                transform: translateY(500px) rotate(180deg);
+                opacity: 0;
+            }
+        }
+
+        .falling-flower {
+            animation: fallFlower 3s ease-in-out forwards;
+        }
+
+        @keyframes fallFlower {
+            0% {
+                transform: translateY(0) rotate(0deg) scale(1);
+                opacity: 1;
+            }
+            50% {
+                opacity: 0.8;
+            }
+            100% {
+                transform: translateY(500px) rotate(360deg) scale(0.5);
+                opacity: 0;
+            }
+        }
+    </style>
+
+    <script src="https://cdnjs.cloudflare.com/ajax/libs/lottie-web/5.12.2/lottie.min.js"></script>
+</head>
+<body>
+    <div class="lottie-container">
+        <div>
+            <div id="lottie-wrapper">
+                <div id="plant-animation" class="lottie-layer"></div>
+                <div id="leaf-animation" class="lottie-layer"></div>
+                <div id="flower-animation" class="lottie-layer"></div>
+            </div>
+        </div>
+        
+        <div class="lottie-panel">
+            <button onclick="growPlant()">Grow Plant</button>
+
+            <button onclick="addLeaf()">Add Leaf</button>
+            <button onclick="addFlower()">Add Flower</button>
+
+            <button onclick="randomizeLeafFall()">Falling Leaf</button>
+            <button onclick="randomizeFlowerFall()">Falling Flower</button>
+
+            <button onclick="randomizeDeadLeaf()">Dead Leaf</button>
+            <button onclick="randomizeDeadFlower()">Dead Flower</button>
+        </div>
+    </div>
+
+    <script>
+      let stem = null;
+      let isload = false;
+
+      const currentPlantFrame = 0;
+      const maxPlantFrame = 140;
+      const leafTemplates = [
+        {
+          width: 100,
+          height: 150,
+          left: 378,
+          top: 295,
+          transform: '',
+          className: 'leaf',
+          rotation: 0,
+          scaleX: 1,
+          scaleY: 1,
+        },
+        {
+          width: 100,
+          height: 150,
+          left: 305,
+          top: 340,
+          transform: 'scaleX(-1)',
+          className: 'leaf',
+          rotation: 0,
+          scaleX: -1,
+          scaleY: 1,
+        },
+        {
+          width: 100,
+          height: 150,
+          left: 400,
+          top: 320,
+          transform: 'rotate(15deg)',
+          className: 'leaf',
+          rotation: 15,
+          scaleX: 1,
+          scaleY: 1,
+        },
+        {
+          width: 100,
+          height: 150,
+          left: 290,
+          top: 370,
+          transform: 'rotate(-15deg) scaleX(-1)',
+          className: 'leaf',
+          rotation: -15,
+          scaleX: -1,
+          scaleY: 1,
+        },
+        {
+          width: 100,
+          height: 150,
+          left: 350,
+          top: 270,
+          transform: 'rotate(10deg)',
+          className: 'leaf',
+          rotation: 10,
+          scaleX: 1,
+          scaleY: 1,
+        }
+      ];
+      const flowerTemplates = [
+        {
+          width: 30,
+          height: 30,
+          left: 395,
+          top: 450,
+          transform: 'rotate(22deg) scaleX(-1)',
+          className: 'flower',
+          rotation: 22,
+          scaleX: -1,
+          scaleY: 1,
+        },
+        {
+          width: 30,
+          height: 30,
+          left: 380,
+          top: 420,
+          transform: '',
+          className: 'flower',
+          rotation: 0,
+          scaleX: 1,
+          scaleY: 1,
+        },
+        {
+          width: 30,
+          height: 30,
+          left: 410,
+          top: 430,
+          transform: 'rotate(-20deg)',
+          className: 'flower',
+          rotation: -20,
+          scaleX: 1,
+          scaleY: 1,
+        },
+        {
+          width: 30,
+          height: 30,
+          left: 360,
+          top: 460,
+          transform: 'rotate(10deg)',
+          className: 'flower',
+          rotation: 10,
+          scaleX: 1,
+          scaleY: 1,
+        }
+      ];
+
+      let leaves = [];
+      let flowers = [];
+
+      const growPlant = () => {
+          if (stem) return;
+
+          stem = lottie.loadAnimation({
+              container: document.getElementById('plant-animation'),
+              renderer: 'svg',
+              loop: false,
+              path: 'png.json'
+          });
+
+          stem.addEventListener('DOMLoaded', () => {
+              stem.playSegments([currentPlantFrame, maxPlantFrame], true);
+              stem.addEventListener('complete', () => {
+                  isload = true;
+              });
+          });
+      };
+
+      function addLeaf() {
+          if (!isload) {
+              alert('Grow the plant first!');
+              return;
+          }
+
+          if (leaves.length >= leafTemplates.length) {
+              console.log('Maximum leaves reached.');
+              return;
+          }
+
+          const template = leafTemplates[leaves.length];
+
+          const leafContainer = document.createElement('div');
+          leafContainer.style.position = 'absolute';
+          leafContainer.style.width = template.width + 'px';
+          leafContainer.style.height = template.height + 'px';
+          leafContainer.style.left = template.left + 'px';
+          leafContainer.style.top = template.top + 'px';
+          leafContainer.style.transform = template.transform;
+          leafContainer.classList.add(template.className);
+
+          document.getElementById('leaf-animation').appendChild(leafContainer);
+
+          const lottieInstance = lottie.loadAnimation({
+              container: leafContainer,
+              renderer: 'svg',
+              loop: false,
+              autoplay: true,
+              path: 'Leave 1.json',
+              rendererSettings: {
+                  preserveAspectRatio: 'xMidYMid meet'
+              }
+          });
+
+          leaves.push({
+              container: leafContainer,
+              lottieInstance,
+              dead: false,
+              falling: false,
+          });
+      }
+
+      function addFlower() {
+          if (!isload) {
+              alert('Grow the plant first!');
+              return;
+          }
+
+          if (flowers.length >= flowerTemplates.length) {
+              console.log('Maximum flowers reached.');
+              return;
+          }
+
+          const template = flowerTemplates[flowers.length];
+
+          const flowerContainer = document.createElement('div');
+          flowerContainer.style.position = 'absolute';
+          flowerContainer.style.width = template.width + 'px';
+          flowerContainer.style.height = template.height + 'px';
+          flowerContainer.style.left = template.left + 'px';
+          flowerContainer.style.top = template.top + 'px';
+          flowerContainer.style.transform = template.transform;
+          flowerContainer.classList.add(template.className);
+
+          document.getElementById('flower-animation').appendChild(flowerContainer);
+
+          const lottieInstance = lottie.loadAnimation({
+              container: flowerContainer,
+              renderer: 'svg',
+              loop: false,
+              autoplay: true,
+              path: 'flower.json',
+              rendererSettings: {
+                  preserveAspectRatio: 'xMidYMid meet'
+              }
+          });
+
+          flowers.push({
+              container: flowerContainer,
+              lottieInstance,
+              dead: false,
+              falling: false,
+          });
+      }
+
+      function randomizeLeafFall() {
+          const candidates = leaves.filter(l => !l.falling && !l.dead);
+
+          if (candidates.length === 0) return;
+
+          const count = Math.min(candidates.length, Math.floor(Math.random() * 2) + 2);
+
+          for (let i = candidates.length - 1; i > 0; i--) {
+              const j = Math.floor(Math.random() * (i + 1));
+              [candidates[i], candidates[j]] = [candidates[j], candidates[i]];
+          }
+
+          const selected = candidates.slice(0, count);
+
+          selected.forEach(leaf => {
+              leaf.falling = true;
+              leaf.container.classList.add('falling-leaf');
+
+              const randomDelay = Math.random() * 2;
+              const randomDuration = 2 + Math.random() * 3;
+
+              leaf.container.style.animationDelay = `${randomDelay}s`;
+              leaf.container.style.animationDuration = `${randomDuration}s`;
+
+              setTimeout(() => {
+                  leaf.container.remove();
+                  leaves = leaves.filter(l => l !== leaf);
+              }, (randomDuration + randomDelay) * 1000);
+          });
+      }
+
+      function randomizeFlowerFall() {
+          const candidates = flowers.filter(f => !f.falling && !f.dead);
+
+          if (candidates.length === 0) return;
+
+          const count = Math.min(candidates.length, Math.floor(Math.random() * 2) + 2);
+
+          for (let i = candidates.length - 1; i > 0; i--) {
+              const j = Math.floor(Math.random() * (i + 1));
+              [candidates[i], candidates[j]] = [candidates[j], candidates[i]];
+          }
+
+          const selected = candidates.slice(0, count);
+
+          selected.forEach(flower => {
+              flower.falling = true;
+              flower.container.classList.add('falling-flower');
+
+              const randomDelay = Math.random() * 2;
+              const randomDuration = 2 + Math.random() * 3;
+
+              flower.container.style.animationDelay = `${randomDelay}s`;
+              flower.container.style.animationDuration = `${randomDuration}s`;
+
+              setTimeout(() => {
+                  flower.container.remove();
+                  flowers = flowers.filter(f => f !== flower);
+              }, (randomDuration + randomDelay) * 1000);
+          });
+      }
+
+      function randomizeDeadLeaf() {
+          const candidates = leaves.filter(l => !l.dead && !l.falling);
+
+          if (candidates.length === 0) return;
+
+          const count = Math.min(candidates.length, Math.floor(Math.random() * 2) + 2);
+
+          for (let i = candidates.length - 1; i > 0; i--) {
+              const j = Math.floor(Math.random() * (i + 1));
+              [candidates[i], candidates[j]] = [candidates[j], candidates[i]];
+          }
+
+          const selected = candidates.slice(0, count);
+
+          selected.forEach(leaf => {
+              leaf.dead = true;
+              leaf.container.classList.add('dead-leaf');
+          });
+      }
+
+      function randomizeDeadFlower() {
+          const candidates = flowers.filter(f => !f.dead && !f.falling);
+
+          if (candidates.length === 0) return;
+
+          const count = Math.min(candidates.length, Math.floor(Math.random() * 2) + 2);
+
+          for (let i = candidates.length - 1; i > 0; i--) {
+              const j = Math.floor(Math.random() * (i + 1));
+              [candidates[i], candidates[j]] = [candidates[j], candidates[i]];
+          }
+
+          const selected = candidates.slice(0, count);
+
+          selected.forEach(flower => {
+              flower.dead = true;
+              flower.container.classList.add('dead-flower');
+          });
+      }
+    </script>
+</body>
+</html>
